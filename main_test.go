@@ -75,6 +75,16 @@ func TestNaturalSortBasenames(t *testing.T) {
 			input: []string{"img(2)(10).png", "img(1)(5).png", "img(2)(2).png"},
 			want:  []string{"img(1)(5).png", "img(2)(2).png", "img(2)(10).png"},
 		},
+		{
+			name:  "mixed zero-padding different values",
+			input: []string{"file03.png", "file2.png", "file01.png"},
+			want:  []string{"file01.png", "file2.png", "file03.png"},
+		},
+		{
+			name:  "same value different padding",
+			input: []string{"file1.png", "file01.png", "file001.png"},
+			want:  []string{"file1.png", "file01.png", "file001.png"}, // shorter comes first when values equal
+		},
 	}
 
 	for _, tt := range tests {
