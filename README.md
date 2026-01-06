@@ -6,7 +6,10 @@ A command-line tool for moving files to a destination directory with intelligent
 
 - Handles any numbering scheme (parentheses, dashes, underscores, colons, etc.)
 - Works with multi-digit numbers
+- Preserves zero-padding (e.g., `file-0009.png` → `file-0010.png`)
+- Zero-padding acts as minimum width, not maximum (e.g., `file-0999.png` → `file-1000.png`)
 - Only modifies the last number in filenames with multiple numbers
+- Natural/numeric sorting of source files prevents gaps in renumbering
 - Quiet by default (Unix-style)
 - Optional verbosity levels for debugging and monitoring
 
@@ -65,12 +68,14 @@ When a source file conflicts with an existing file in the destination directory,
 - `file-1000.txt` conflicts with existing `file-1000.txt` → renamed to `file-1001.txt`
 - `JKLH:4(.png` conflicts with existing `JKLH:4(.png` → renamed to `JKLH:5(.png`
 - `image(1)(3).png` conflicts → only the last number changes: `image(1)(4).png`
+- `file-0009.png` conflicts → preserves padding: `file-0010.png`
+- `file-0999.png` conflicts → grows beyond padding: `file-1000.png`
 
 If a source file conflicts but contains no number, the tool will skip it and report an error.
 
-## Future Enhancements
+### Processing Order
 
-- Zero-padding preservation (e.g., `file-0009.png` → `file-0010.png`)
+Source files are sorted using natural/numeric ordering by basename before processing. This ensures consecutive renumbering when moving multiple numbered files. For example, when moving `file1.png` through `file10.png` into a directory that already has `file1.png`, they will be renumbered consecutively as `file2.png` through `file11.png` (not scattered with gaps).
 
 ## License
 

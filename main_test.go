@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"sort"
 	"testing"
@@ -98,6 +99,160 @@ func TestNaturalSortBasenames(t *testing.T) {
 					t.Errorf("position %d: got %q, want %q\nfull result: %v", i, got[i], tt.want[i], got)
 					break
 				}
+			}
+		})
+	}
+}
+
+func TestIncrementNumber(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    string
+		wantErr bool
+	}{
+		// Basic cases
+		{"single digit", "1", "2", false},
+		{"double digit", "42", "43", false},
+		{"triple digit", "999", "1000", false},
+
+		// Zero-padding preservation
+		{"two digit padding", "09", "10", false},
+		{"three digit padding", "009", "010", false},
+		{"four digit padding", "0009", "0010", false},
+		{"four digit padding at 99", "0099", "0100", false},
+
+		// Growth beyond original width (minimum, not maximum)
+		{"grow from 2 to 3 digits", "99", "100", false},
+		{"grow from 3 to 4 digits", "999", "1000", false},
+		{"grow padded 3 to 4 digits", "0999", "1000", false},
+		{"grow padded 4 to 5 digits", "9999", "10000", false},
+		{"grow padded 00999", "00999", "01000", false},
+
+		// Edge cases
+		{"zero", "0", "1", false},
+		{"zero with padding", "00", "01", false},
+		{"large number", "123456", "123457", false},
+
+		// Error cases
+		{"invalid non-number", "abc", "", true},
+		{"empty string", "", "", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := incrementNumber(tt.input)
+			if tt.wantErr {
+				if err == nil {
+					t.Errorf("incrementNumber(%q) expected error, got nil", tt.input)
+				}
+				return
+			}
+			if err != nil {
+				t.Errorf("incrementNumber(%q) unexpected error: %v", tt.input, err)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("incrementNumber(%q) = %q, want %q", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestZeroPaddingIntegration(t *testing.T) {
+	// Create temporary test directories
+	testDir := t.TempDir()
+	sourceDir := filepath.Join(testDir, "source")
+	destDir := filepath.Join(testDir, "dest")
+
+	if err := os.Mkdir(sourceDir, 0755); err != nil {
+		t.Fatalf("failed to create source dir: %v", err)
+	}
+	if err := os.Mkdir(destDir, 0755); err != nil {
+		t.Fatalf("failed to create dest dir: %v", err)
+	}
+
+	tests := []struct {
+		name       string
+		destFiles  []string // files that already exist in dest
+		sourceFile string   // file to move from source
+		wantName   string   // expected final name in dest
+	}{
+		{
+			name:       "preserve 4-digit padding",
+			destFiles:  []string{"file-0001.png", "file-0009.png"},
+			sourceFile: "file-0009.png",
+			wantName:   "file-0010.png",
+		},
+		{
+			name:       "grow beyond padding width",
+			destFiles:  []string{"file-0999.png"},
+			sourceFile: "file-0999.png",
+			wantName:   "file-1000.png",
+		},
+		{
+			name:       "grow from 4 to 5 digits",
+			destFiles:  []string{"file-9999.png"},
+			sourceFile: "file-9999.png",
+			wantName:   "file-10000.png",
+		},
+		{
+			name:       "preserve 2-digit padding",
+			destFiles:  []string{"img-00.jpg", "img-01.jpg"},
+			sourceFile: "img-01.jpg",
+			wantName:   "img-02.jpg",
+		},
+		{
+			name:       "3-digit padding at boundary",
+			destFiles:  []string{"photo-099.txt"},
+			sourceFile: "photo-099.txt",
+			wantName:   "photo-100.txt",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Clean up from previous test
+			os.RemoveAll(sourceDir)
+			os.RemoveAll(destDir)
+			os.Mkdir(sourceDir, 0755)
+			os.Mkdir(destDir, 0755)
+
+			// Create dest files
+			for _, f := range tt.destFiles {
+				path := filepath.Join(destDir, f)
+				if err := os.WriteFile(path, []byte{}, 0644); err != nil {
+					t.Fatalf("failed to create dest file %s: %v", f, err)
+				}
+			}
+
+			// Create source file
+			sourcePath := filepath.Join(sourceDir, tt.sourceFile)
+			if err := os.WriteFile(sourcePath, []byte("test"), 0644); err != nil {
+				t.Fatalf("failed to create source file: %v", err)
+			}
+
+			// Move the file
+			err := moveFile(sourcePath, destDir, 0)
+			if err != nil {
+				t.Fatalf("moveFile failed: %v", err)
+			}
+
+			// Check the file was moved with correct name
+			wantPath := filepath.Join(destDir, tt.wantName)
+			if _, err := os.Stat(wantPath); os.IsNotExist(err) {
+				// List what's actually in dest
+				entries, _ := os.ReadDir(destDir)
+				var names []string
+				for _, e := range entries {
+					names = append(names, e.Name())
+				}
+				t.Errorf("expected file %s not found. dest contains: %v", tt.wantName, names)
+			}
+
+			// Verify source file is gone
+			if _, err := os.Stat(sourcePath); !os.IsNotExist(err) {
+				t.Errorf("source file %s still exists", sourcePath)
 			}
 		})
 	}
