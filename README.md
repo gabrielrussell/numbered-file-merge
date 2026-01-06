@@ -1,6 +1,6 @@
 # merge-numbered-files
 
-A command-line tool for moving files to a destination directory with intelligent conflict resolution. When filename conflicts occur, the tool automatically increments the last number in the source filename until a non-conflicting name is found.
+A command-line tool for moving files to a destination directory. When filename conflicts occur, the tool increments the last number in the source filename until a non-conflicting name is found.
 
 ## Features
 
@@ -10,12 +10,10 @@ A command-line tool for moving files to a destination directory with intelligent
 - Zero-padding acts as minimum width, not maximum (e.g., `file-0999.png` → `file-1000.png`)
 - Only modifies the last number in filenames with multiple numbers
 - Natural/numeric sorting of source files prevents gaps in renumbering
-- Quiet by default (Unix-style)
-- Optional verbosity levels for debugging and monitoring
+- Quiet by default
+- Optional verbosity levels
 
 ## Installation
-
-Requires Go 1.16 or later.
 
 ```bash
 go build -o merge-numbered-files
@@ -76,7 +74,3 @@ If a source file conflicts but contains no number, the tool will skip it and rep
 ### Processing Order
 
 Source files are sorted using natural/numeric ordering by basename before processing. This ensures consecutive renumbering when moving multiple numbered files. For example, when moving `file1.png` through `file10.png` into a directory that already has `file1.png`, they will be renumbered consecutively as `file2.png` through `file11.png` (not scattered with gaps).
-
-## License
-
-Public domain
