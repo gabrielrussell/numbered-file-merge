@@ -11,7 +11,7 @@ go build -o merge-numbered-files
 ## Usage
 
 ```bash
-merge-numbered-files [options] <sourcefile>... <dest-directory>
+merge-numbered-files [-v [ -v]*|--verbose|--verbose=N] <sourcefile>... <dest-directory>
 ```
 
 Examples:
@@ -38,7 +38,7 @@ Examples:
 - `JKLH:4(.png` → `JKLH:5(.png`
 - `image(1)(3).png` → `image(1)(4).png` (only last number changes)
 
-Works with any separator (parentheses, dashes, underscores, colons, etc.). Files without numbers that conflict will be skipped with an error.
+Files without numbers that conflict will be skipped with an error.
 
 ### Zero-padding preservation
 
@@ -49,6 +49,6 @@ Zero-padding is preserved as a minimum width, but numbers can grow beyond it:
 
 ### Source file processing order
 
-Source files are sorted by basename using natural/numeric ordering before processing. This prevents gaps when moving multiple numbered files.
+Source files are sorted by basename using natural/numeric ordering before processing.
 
-Example: Moving `file1.png` through `file10.png` into a directory that already has `file1.png` results in consecutive renaming as `file2.png` through `file11.png`. Without natural sorting, files would be processed in lexicographic order (`file1.png`, `file10.png`, `file2.png`, ...) causing scattered numbering with gaps.
+Example: Moving `file1.png` through `file10.png` into a directory that already has `file1.png` results in consecutive renaming as `file2.png` through `file11.png`.
