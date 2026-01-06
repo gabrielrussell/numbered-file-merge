@@ -1,0 +1,13 @@
+# Binary
+merge-numbered-files
+
+# Test directories
+test/
+test*/
+
+# Go build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
