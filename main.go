@@ -6,7 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
+	"unicode"
 )
 
 // verbosityFlag implements flag.Value to support both -v counting and --verbose=N
@@ -65,8 +67,8 @@ func parseLastNumber(filename string) *filenameParts {
 	}
 }
 
-// incrementNumber increments the number string
-// Currently does simple increment; future enhancement will preserve zero-padding
+// incrementNumber increments the number string while preserving zero-padding
+// The original width acts as a minimum, but numbers can grow beyond it
 func incrementNumber(numStr string) (string, error) {
 	num, err := strconv.Atoi(numStr)
 	if err != nil {
@@ -74,9 +76,9 @@ func incrementNumber(numStr string) (string, error) {
 	}
 	num++
 
-	// TODO: Add zero-padding preservation here
-	// For now, just return the incremented number as string
-	return strconv.Itoa(num), nil
+	// Preserve zero-padding: use original width as minimum
+	width := len(numStr)
+	return fmt.Sprintf("%0*d", width, num), nil
 }
 
 // reconstructFilename rebuilds the filename from parts
@@ -147,6 +149,49 @@ func moveFile(sourcePath string, destDir string, verbosity int) error {
 	return nil
 }
 
+// naturalLess compares two strings using natural/numeric ordering
+func naturalLess(a, b string) bool {
+	ia, ib := 0, 0
+
+	for ia < len(a) && ib < len(b) {
+		// Check if both positions start with a digit
+		aIsDigit := unicode.IsDigit(rune(a[ia]))
+		bIsDigit := unicode.IsDigit(rune(b[ib]))
+
+		if aIsDigit && bIsDigit {
+			// Both are digits, extract and compare numbers
+			aNumStart := ia
+			for ia < len(a) && unicode.IsDigit(rune(a[ia])) {
+				ia++
+			}
+			bNumStart := ib
+			for ib < len(b) && unicode.IsDigit(rune(b[ib])) {
+				ib++
+			}
+
+			aNum, _ := strconv.Atoi(a[aNumStart:ia])
+			bNum, _ := strconv.Atoi(b[bNumStart:ib])
+
+			if aNum != bNum {
+				return aNum < bNum
+			}
+		} else if aIsDigit != bIsDigit {
+			// One is digit, one is not - digit comes before non-digit
+			return aIsDigit
+		} else {
+			// Both are non-digits, compare characters
+			if a[ia] != b[ib] {
+				return a[ia] < b[ib]
+			}
+			ia++
+			ib++
+		}
+	}
+
+	// If we've exhausted one string, the shorter one comes first
+	return len(a) < len(b)
+}
+
 func main() {
 	var verbosity verbosityFlag
 	flag.Var(&verbosity, "v", "increase verbosity (can be repeated: -v -v or -vv)")
@@ -161,6 +206,13 @@ func main() {
 
 	destDir := args[len(args)-1]
 	sourceFiles := args[:len(args)-1]
+
+	// Sort source files using natural/numeric ordering on basenames only
+	sort.Slice(sourceFiles, func(i, j int) bool {
+		baseI := filepath.Base(sourceFiles[i])
+		baseJ := filepath.Base(sourceFiles[j])
+		return naturalLess(baseI, baseJ)
+	})
 
 	// Verify destination is a directory
 	destInfo, err := os.Stat(destDir)
