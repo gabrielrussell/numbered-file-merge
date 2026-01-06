@@ -21,14 +21,19 @@ go build -o merge-numbered-files
 ## Usage
 
 ```bash
-merge-numbered-files [-v level] <sourcefile>... <dest-directory>
+merge-numbered-files [-v|-vv|--verbose[=N]] <sourcefile>... <dest-directory>
 ```
 
 ### Options
 
-- `-v 0` (default): Quiet mode - only show errors
-- `-v 1`: Show files that were renamed due to conflicts
-- `-v 2`: Show all file moves
+**Verbosity levels:**
+- No flag (default): Quiet mode - only show errors
+- `-v` or `--verbose`: Show files that were renamed due to conflicts (level 1)
+- `-v -v` or `-vv` or `--verbose=2`: Show all file moves (level 2)
+
+You can specify verbosity in two ways:
+1. Count `-v` flags: each `-v` increments the verbosity level
+2. Use `--verbose` with an optional value: `--verbose` (level 1) or `--verbose=N`
 
 ### Examples
 
@@ -36,11 +41,14 @@ merge-numbered-files [-v level] <sourcefile>... <dest-directory>
 # Quiet mode (default)
 merge-numbered-files image(1).png image(2).png dest/
 
-# Show renames only
-merge-numbered-files -v 1 *.png dest/
+# Show renames only (level 1)
+merge-numbered-files -v *.png dest/
+merge-numbered-files --verbose *.png dest/
 
-# Show all moves
-merge-numbered-files -v 2 *.txt dest/
+# Show all moves (level 2)
+merge-numbered-files -v -v *.txt dest/
+merge-numbered-files -vv *.txt dest/
+merge-numbered-files --verbose=2 *.txt dest/
 ```
 
 ## Behavior

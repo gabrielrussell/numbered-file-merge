@@ -9,6 +9,37 @@ import (
 	"strconv"
 )
 
+// verbosityFlag implements flag.Value to support both -v counting and --verbose=N
+type verbosityFlag int
+
+func (v *verbosityFlag) Set(s string) error {
+	if s == "" || s == "true" {
+		// -v with no value or boolean true, increment
+		*v++
+		return nil
+	}
+	if s == "false" {
+		// Boolean false, don't change
+		return nil
+	}
+	// --verbose=N
+	val, err := strconv.Atoi(s)
+	if err != nil {
+		return fmt.Errorf("invalid verbosity level: %s", s)
+	}
+	*v = verbosityFlag(val)
+	return nil
+}
+
+func (v *verbosityFlag) String() string {
+	return strconv.Itoa(int(*v))
+}
+
+func (v *verbosityFlag) IsBoolFlag() bool {
+	// Allows -v without a value
+	return true
+}
+
 // filenameParts holds the decomposed filename with the last number extracted
 type filenameParts struct {
 	prefix string // everything before the last number
@@ -117,12 +148,14 @@ func moveFile(sourcePath string, destDir string, verbosity int) error {
 }
 
 func main() {
-	verbosity := flag.Int("v", 0, "verbosity level (0=quiet, 1=show renames, 2=show all moves)")
+	var verbosity verbosityFlag
+	flag.Var(&verbosity, "v", "increase verbosity (can be repeated: -v -v or -vv)")
+	flag.Var(&verbosity, "verbose", "set verbosity level (--verbose or --verbose=N)")
 	flag.Parse()
 
 	args := flag.Args()
 	if len(args) < 2 {
-		fmt.Fprintf(os.Stderr, "Usage: %s [-v level] <sourcefile>... <dest-directory>\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Usage: %s [-v|-vv|--verbose[=N]] <sourcefile>... <dest-directory>\n", os.Args[0])
 		os.Exit(1)
 	}
 
@@ -157,7 +190,7 @@ func main() {
 		}
 
 		// Move the file
-		err = moveFile(sourceFile, destDir, *verbosity)
+		err = moveFile(sourceFile, destDir, int(verbosity))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			hadErrors = true
